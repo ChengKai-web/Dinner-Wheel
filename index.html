@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今晚吃什麼</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8ef;color:#684a38;font-family:system-ui,sans-serif;text-align:center}main{max-width:440px;margin:auto;padding:24px 16px}h1{margin:0 0 12px}input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #d9c5b5}input{width:100%;background:white}button{background:#a77c60;color:white;cursor:pointer;min-width:110px}button:disabled{opacity:.5}canvas{width:100%;height:auto;display:block;margin:12px auto}#result{font-size:24px;font-weight:bold;overflow-wrap:anywhere}.buttons{display:flex;gap:10px;justify-content:center}p{margin:12px 0}
+</style>
+</head>
+<body><main>
+<h1>今晚吃什麼</h1>
+<p>輸入食物，用逗號隔開</p>
+<input id="food" aria-label="食物選項" placeholder="請輸入想吃的食物">
+<canvas id="wheel" width="400" height="400" aria-label="晚餐轉盤"></canvas>
+<div class="buttons"><button id="start">開始轉盤</button><button id="clear">清除</button></div>
+<p id="result" aria-live="polite">今晚就吃：</p>
+</main>
+<script>
+const food=document.getElementById('food');
+const canvas=document.getElementById('wheel');
+const ctx=canvas.getContext('2d');
+const start=document.getElementById('start');
+const clear=document.getElementById('clear');
+const result=document.getElementById('result');
+const colors=['#F8CEB0','#F9E8A6','#CDE5CE','#C9DEF2','#DDCDEA','#F5BFCB'];
+const full=Math.PI*2;
+let angle=0;
+function options(){return [...new Set(food.value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean))];}
+function draw(foods,rotation){
+ctx.clearRect(0,0,400,400);
+if(!foods.length){ctx.beginPath();ctx.arc(200,205,170,0,full);ctx.fillStyle='#E9D5BF';ctx.fill();ctx.fillStyle='#684a38';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('請輸入食物',200,205);}
+else{
+const size=full/foods.length;
+foods.forEach((name,i)=>{
+const a=i*size+rotation-Math.PI/2;
+ctx.beginPath();ctx.moveTo(200,205);ctx.arc(200,205,170,a,a+size);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
+ctx.save();ctx.translate(200,205);ctx.rotate(a+size/2);ctx.fillStyle='#684a38';ctx.font='bold '+Math.max(10,Math.min(22,150/foods.length))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,105,0,115);ctx.restore();
+});
+ctx.beginPath();ctx.arc(200,205,14,0,full);ctx.fillStyle='white';ctx.fill();}
+ctx.beginPath();ctx.moveTo(185,12);ctx.lineTo(215,12);ctx.lineTo(200,57);ctx.closePath();ctx.fillStyle='#d65c50';ctx.fill();}
+food.addEventListener('input',()=>{angle=0;draw(options(),angle);result.textContent='今晚就吃：';});
+start.onclick=()=>{
+const foods=options();if(foods.length<2){result.textContent='請至少輸入兩種食物！';return;}
+start.disabled=clear.disabled=food.disabled=true;
+const winner=Math.floor(Math.random()*foods.length);
+const target=(full-(winner+0.5)*full/foods.length)%full;
+const from=angle;
+const distance=full*5+(target-from%full+full)%full;
+const begin=performance.now();result.textContent='命運轉盤轉動中…';
+function animate(now){const t=Math.min((now-begin)/3500,1);angle=from+distance*(1-Math.pow(1-t,3));draw(foods,angle);if(t<1){requestAnimationFrame(animate);}else{angle%=full;result.textContent='今晚就吃：'+foods[winner];start.disabled=clear.disabled=food.disabled=false;}}
+requestAnimationFrame(animate);};
+clear.onclick=()=>{food.value='';angle=0;draw([],0);result.textContent='今晚就吃：';food.focus();};
+draw([],0);
+</script></body></html>
